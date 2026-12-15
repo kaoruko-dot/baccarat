@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """테스트로 만든 바카라 방·계정 정리.
 
-- baccarat_rooms 중 이름이 '실서버 테스트 방' 이거나 방장/좌석 닉네임이 bprobe#### 인 방 삭제
+- baccarat_rooms 중 이름이 '실서버 테스트 방' · '디버그 방' 이거나 방장/좌석 닉네임이 bprobe#### · bdbg#### 인 방 삭제
 - 그 방에서 찾은 bprobe#### 계정 + 인자로 준 추가 계정: baccarat_users/{uid} 문서 삭제 → Firebase 계정 삭제
 - 정리용 임시 계정도 마지막에 삭제
 
@@ -27,7 +27,7 @@ async (payload) => {
   const out = { rooms: [], deletedRooms: [], accounts: [], deletedAccounts: [], errors: [], otherRooms: [] };
   const db = firebase.firestore();
   const auth = firebase.auth();
-  const isTestName = n => /^bprobe\d+$/i.test(String(n || ''));
+  const isTestName = n => /^(bprobe|bdbg|bclean)\d+$/i.test(String(n || ''));
 
   // 1) 테스트 방 찾아 삭제
   const snap = await db.collection('baccarat_rooms').get();
@@ -38,7 +38,7 @@ async (payload) => {
     const seats = d.seats || [];
     const seatNames = seats.map(s => s.name);
     out.rooms.push({ id: doc.id, name: d.name, host: d.hostName, status: d.status, seats: seatNames });
-    const test = String(d.name || '') === '실서버 테스트 방' || isTestName(d.hostName) || seatNames.some(isTestName);
+    const test = ['실서버 테스트 방', '디버그 방'].indexOf(String(d.name || '')) >= 0 || isTestName(d.hostName) || seatNames.some(isTestName);
     if (test) { targets.push(doc.id); seatNames.forEach(n => { if (isTestName(n)) names.add(n); }); if (isTestName(d.hostName)) names.add(d.hostName); }
     else out.otherRooms.push({ id: doc.id, name: d.name, host: d.hostName, status: d.status });
   });

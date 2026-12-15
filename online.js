@@ -524,7 +524,7 @@
       return true;
     }).catch(function (err) {
       var code = String((err && (err.code || err.message)) || err);
-      var transient = /CONFLICT|unavailable|network|failed to fetch|timeout|deadline|HTTP 5|internal|aborted/i.test(code);
+      var transient = /CONFLICT|precondition|unavailable|network|failed to fetch|timeout|deadline|HTTP 5|internal|aborted/i.test(code);
       if (transient && tries < BET_BACKOFF.length) {
         netRetry();
         return sleep(BET_BACKOFF[Math.min(tries, BET_BACKOFF.length - 1)])
@@ -548,7 +548,7 @@
         return null;
       }
       netRetry();
-      if (/CONFLICT|aborted|unavailable|network|failed to fetch|timeout|deadline|HTTP 5|internal/i.test(code)) { scheduleResync(); return null; }
+      if (/CONFLICT|precondition|aborted|unavailable|network|failed to fetch|timeout|deadline|HTTP 5|internal/i.test(code)) { scheduleResync(); return null; }
       handleErr(err, what || '저장');
       return null;
     });
