@@ -66,6 +66,7 @@ python3 tests/ui_test.py              # 390×844 · 1024×768 · 1200×900 화�
 python3 tests/game_flow_test.py       # 빠른 대전 정산·재베팅/2배/올인·10판 결산·파산 안내
 python3 tests/online_mock_test.py     # 온라인 방 2-컨텍스트 (모의 Firestore)
 python3 tests/extra_test.py           # 튜토리얼·사운드·자동 딜·모바일 출목표·이어하기
+python3 tests/takeover_nearby_test.py # 방장 이탈 자동 위임 · 📍 근처 방 찾기
 python3 tests/live_test.py            # 실서버(Firebase + GitHub Pages) 계정·쿠폰·방·정산
 python3 tests/live_cleanup.py         # 실서버 테스트 계정·방 정리
 ```

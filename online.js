@@ -1870,12 +1870,20 @@
     var q = /[?&]room=([A-Za-z0-9]{6})/.exec(location.search);
     if (q) O.pendingJoin = q[1].toUpperCase();
     setTimeout(function () {
-      if (O.pendingJoin && O.user) { O.phase = 'lobby'; joinRoom(O.pendingJoin); O.pendingJoin = null; }
-      else if (O.pendingJoin) {
-        var el = $('joinCode');
-        if (el) el.value = O.pendingJoin;
+      if (O.pendingJoin && O.user) { O.phase = 'lobby'; joinRoom(O.pendingJoin); O.pendingJoin = null; return; }
+      if (!O.pendingJoin) return;
+      var code = O.pendingJoin;
+      // 초대 링크(?room=코드): 홈의 코드 칸을 채우고, 로그인 전이면 계정 창을 띄운다
+      App.paintHome();
+      var el = $('homeCode');
+      if (el) el.value = code;
+      var jc = $('joinCode');
+      if (jc) jc.value = code;
+      if (!O.user) {
+        toast('초대 코드 ' + code + ' · 로그인하면 바로 들어가요');
+        openAccount();
       }
-    }, 600);
+    }, 700);
     window.Online = {
       O: O, enter: enter, exitToSingle: exitToSingle, openAccount: openAccount,
       createRoom: createRoom, joinRoom: joinRoom, leaveRoom: leaveRoom,

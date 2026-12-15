@@ -747,9 +747,9 @@
       body.innerHTML =
         '<div class="res-winner">' +
           '<span class="res-side p">플레이어 ' + res.pScore + '</span>' +
+          (res.pPair ? '<span class="pair-tag">P 페어</span>' : '') +
           '<span style="font-size:11px;color:#93a89c">vs</span>' +
           '<span class="res-side b">뱅커 ' + res.bScore + '</span>' +
-          (res.pPair ? '<span class="pair-tag">P 페어</span>' : '') +
           (res.bPair ? '<span class="pair-tag">B 페어</span>' : '') +
         '</div>' +
         '<div class="res-line" style="margin-top:6px"><span class="mini-cards">' + pCards + '</span>' +
