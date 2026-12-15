@@ -940,6 +940,9 @@
       phase: st.phase === 'betting' ? 'betting' : (st.phase === 'dealing' ? 'dealing' : 'result'),
       reveal: st.phase === 'result' ? steps.length : reveal,
       stepCount: steps.length,
+      // 공개 순서(P,P,B,B,(P),(B)) — 참가자 화면이 같은 순서로 카드를 쌓는다
+      seq: steps.map(function (s) { return s.to; }),
+      pDrew: !!st.playerDrew, bDrew: !!st.bankerDrew,
       player: pCards, banker: bCards,
       pScore: pCards.length >= 2 ? B.handScore(pCards.map(parseCard)) : 0,
       bScore: bCards.length >= 2 ? B.handScore(bCards.map(parseCard)) : 0,
@@ -1256,19 +1259,21 @@
       };
     });
     var steps = [];
-    var reveal = Math.min(Number(g.reveal || 0), Number(g.stepCount || 0));
-    if (g.phase === 'result') reveal = g.stepCount || reveal;
-    // 공개 순서 복원: P,B,P,B,(P),(B)
-    var pCount = (g.player || []).length, bCount = (g.banker || []).length;
-    var pShown = (g.phase === 'result') ? pCount : Math.min(pCount, Math.ceil(reveal / 2));
-    var bShown = (g.phase === 'result') ? bCount : Math.min(bCount, Math.floor(reveal / 2));
-    // 실제 순서(P1 B1 P2 B2 P3 B3)로 맞춘다
+    var stepCount = Number(g.stepCount || 0);
+    var reveal = Number(g.reveal || 0);
+    if (g.phase === 'result') reveal = stepCount || reveal;
+    reveal = Math.max(0, Math.min(reveal, stepCount || reveal));
+    // 공개 순서 복원: 방장이 저장한 seq(플레이어 두 장 → 뱅커 두 장 → 3번째 카드)를 그대로 따른다
+    var pAll = g.player || [], bAll = g.banker || [];
+    var seq = (g.seq && g.seq.length) ? g.seq : null;
     var pi = 0, bi = 0;
     for (var i = 0; i < reveal; i++) {
-      var even = i % 2 === 0;
-      if (even && pi < pCount) { steps.push({ to: 'p', card: parseCard(g.player[pi++]), n: 0 }); continue; }
-      if (bi < bCount) { steps.push({ to: 'b', card: parseCard(g.banker[bi++]), n: 0 }); continue; }
-      if (pi < pCount) steps.push({ to: 'p', card: parseCard(g.player[pi++]), n: 0 });
+      var to = seq ? seq[i] : (i % 2 === 0 ? 'p' : 'b');   // 옛 방 상태는 P,B,P,B 순서로 가정
+      if (to === 'p') {
+        if (pi < pAll.length) steps.push({ to: 'p', card: parseCard(pAll[pi++]), n: 0 });
+      } else if (bi < bAll.length) {
+        steps.push({ to: 'b', card: parseCard(bAll[bi++]), n: 0 });
+      }
     }
     var history = (g.history || []).map(function (e) {
       return { round: e.r, p: e.p, b: e.b, w: e.w, pPair: !!e.pp, bPair: !!e.bp };
@@ -1287,7 +1292,9 @@
     O.mySeat = mySeat;
     return {
       roundNo: g.roundNo, phase: g.phase === 'betting' ? 'betting' : (g.phase === 'dealing' ? 'dealing' : 'result'),
-      steps: steps, reveal: steps.length,
+      steps: steps, reveal: steps.length, stepCount: stepCount || steps.length,
+      seq: seq || steps.map(function (s) { return s.to; }),
+      playerDrew: !!g.pDrew, bankerDrew: !!g.bDrew,
       player: [], banker: [],
       shoeLeft: g.shoeLeft, history: history, result: result,
       seats: seats, mySeat: mySeat,

@@ -123,6 +123,125 @@
     return '뱅커 ' + bankerScore + ' · 플레이어 3번째 카드 ' + p3 + ' → ' + (draw ? '히트' : '스탠드') + ' (' + t + ')';
   }
 
+  /* ---------- 순차 공개 (플레이어 → 뱅커) ----------
+   *  카드는 실제 딜링 순서(P,B,P,B,(P3),(B3))로 뽑지만, 화면에는 손 단위로 공개한다.
+   *  플레이어 두 장 → 뱅커 두 장 → 플레이어 3번째 → 뱅커 3번째
+   */
+  var STAGE_DEFS = [
+    { key: 'p2', to: 'p', upto: 2, label: '플레이어 두 장' },
+    { key: 'b2', to: 'b', upto: 4, label: '뱅커 두 장' },
+    { key: 'p3', to: 'p', upto: 5, label: '플레이어 3번째 카드' },
+    { key: 'b3', to: 'b', upto: 6, label: '뱅커 3번째 카드' }
+  ];
+  function totalSteps(st) {
+    if (!st) return 0;
+    if (typeof st.stepCount === 'number') return st.stepCount;
+    return (st.steps || []).length;
+  }
+  /* 이 판에서 공개할 단계 목록 ([p2, b2] 또는 +p3 +b3)
+   *  앞 두 장은 플레이어·뱅커 각각 한 단계, 3번째 카드는 한 장씩 한 단계
+   */
+  function seqOf(st) {
+    if (!st) return [];
+    if (st.seq && st.seq.length) return st.seq.slice();
+    return (st.steps || []).map(function (s) { return s.to; });
+  }
+  function revealStages(st, total) {
+    var n = (total == null) ? totalSteps(st) : total;
+    if (n < 4) return [];
+    var sides = seqOf(st).slice(0, n);
+    if (sides.length < n) return [];            // 공개 순서를 아직 모를 때
+    var out = [
+      { key: 'p2', to: 'p', upto: 2, label: '플레이어 두 장' },
+      { key: 'b2', to: 'b', upto: 4, label: '뱅커 두 장' }
+    ];
+    for (var i = 4; i < n; i++) {
+      var to = sides[i] === 'b' ? 'b' : 'p';
+      out.push({ key: to === 'p' ? 'p3' : 'b3', to: to, upto: i + 1, label: to === 'p' ? '플레이어 3번째 카드' : '뱅커 3번째 카드' });
+    }
+    return out;
+  }
+  /* 지금 화면에 보이는 마지막 단계 (없으면 null) */
+  function stageFor(st, shown) {
+    var n = (shown == null) ? ((st && st.reveal) || 0) : shown;
+    var list = revealStages(st);
+    var out = null;
+    for (var i = 0; i < list.length; i++) if (n >= list[i].upto) out = list[i];
+    return out;
+  }
+
+  /* 손 하나의 현재 점수·조합 안내
+   *  opts.side        'p' | 'b'
+   *  opts.drewThird   이 손이 3번째 카드를 받을 예정(아직 공개 전)
+   *  opts.stand       이 손이 3번째 카드 없이 스탠드
+   *  opts.waiting     뱅커처럼 상대 카드를 봐야 결정되는 상태
+   */
+  function handBrief(cards, opts) {
+    opts = opts || {};
+    var side = opts.side === 'b' ? 'b' : 'p';
+    var name = side === 'b' ? '뱅커' : '플레이어';
+    var list = cards || [];
+    var n = list.length;
+    var score = n ? handScore(list) : null;
+    var pair = n >= 2 ? isPair(list) : false;
+    var tag = '', desc = '', final = false;
+    if (n < 2) {
+      if (n === 1) { tag = '한 장'; desc = '카드 더 받는 중'; }
+    } else if (n === 2 && score >= 8) {
+      tag = '내추럴'; desc = '내추럴 ' + score + '!'; final = true;
+    } else if (n >= 3) {
+      tag = '3번째 카드'; desc = '3번째 카드 → ' + score; final = true;
+    } else if (opts.drewThird) {
+      tag = '3번째 카드 대기'; desc = '3번째 카드 대기';
+    } else if (opts.waiting) {
+      tag = '대기'; desc = '플레이어 카드 확인 후 결정';
+    } else {
+      tag = '스탠드'; desc = '스탠드'; final = true;
+    }
+    return {
+      side: side, name: name, cards: n, score: score, pair: pair,
+      tag: tag, desc: desc, final: final,
+      text: n ? (name + ' ' + score + (desc ? ' · ' + desc : '') + (pair ? ' · 페어' : '')) : ''
+    };
+  }
+
+  /* 공개된 카드만 보고 두 손의 상태와 지금 막 공개된 손을 알려 준다
+   *  · 아직 안 열린 카드(상대 카드)의 정보는 쓰지 않는다 — 공개 전 내추럴이 새지 않도록
+   *  (엔진 상태와 온라인 참가자 화면(view) 모두에 쓸 수 있다)
+   */
+  function revealBrief(st) {
+    st = st || {};
+    var steps = st.steps || [];
+    var total = totalSteps(st);
+    var shown = (typeof st.reveal === 'number') ? st.reveal : Math.min(total, steps.length);
+    shown = Math.max(0, Math.min(shown, steps.length));
+    var p = [], b = [];
+    for (var i = 0; i < shown; i++) (steps[i].to === 'p' ? p : b).push(steps[i].card);
+    var pScore = p.length >= 2 ? handScore(p) : null;
+    var bScore = b.length >= 2 ? handScore(b) : null;
+    var naturalSeen = (pScore != null && pScore >= 8) || (bScore != null && bScore >= 8);
+    var pDraw3 = false, bDraw3 = false, bWait = false;
+    if (!naturalSeen) {
+      if (pScore != null && pScore <= 5) pDraw3 = true;               // 플레이어: 0~5는 히트
+      if (bScore != null) {
+        if (p.length >= 3) bDraw3 = bankerShouldDraw(bScore, true, cardValue(p[2]));
+        else if (pDraw3) bWait = true;                               // 플레이어 3번째 카드를 봐야 결정
+        else bDraw3 = bankerShouldDraw(bScore, false, null);
+      }
+    }
+    var pB = handBrief(p, { side: 'p', drewThird: pDraw3 && p.length < 3 });
+    var bB = handBrief(b, { side: 'b', drewThird: bDraw3 && b.length < 3, waiting: bWait && b.length < 3 });
+    var stage = stageFor(st, shown);
+    var cur = stage ? (stage.to === 'b' ? bB : pB) : null;
+    return {
+      shown: shown, total: total, p: pB, b: bB,
+      stage: stage, current: cur, hint: cur ? cur.text : '',
+      pDraw3: pDraw3, bDraw3: bDraw3,
+      pDrew: (typeof st.playerDrew === 'boolean') ? !!st.playerDrew : total >= 5,
+      bDrew: (typeof st.bankerDrew === 'boolean') ? !!st.bankerDrew : total >= 6
+    };
+  }
+
   /* ---------- 슈 ---------- */
   function shuffleShoe(st, rng) {
     st.shoe = shuffle(createShoe(DECKS), rng);
@@ -328,6 +447,14 @@
       }
       st.notes.push(bankerRuleText(bScore, st.playerDrew, st.p3));
     }
+    // 화면 공개 순서: 플레이어 두 장 → 뱅커 두 장 → 플레이어 3번째 → 뱅커 3번째
+    // (앞 두 장을 먼저, 그다음 3번째 카드 — 같은 묶음 안에서는 플레이어가 먼저)
+    st.steps.sort(function (a, b) {
+      var ga = a.n >= 2 ? 1 : 0, gb = b.n >= 2 ? 1 : 0;
+      return (ga - gb) || (a.to === b.to ? 0 : (a.to === 'p' ? -1 : 1)) || (a.n - b.n);
+    });
+    st.playerDrew = !!st.playerDrew;
+    st.bankerDrew = !!st.bankerDrew;
     st.pScore = handScore(st.player);
     st.bScore = handScore(st.banker);
     st.pPair = isPair(st.player);
@@ -571,6 +698,8 @@
     totalBet: totalBet, tableTotalBets: tableTotalBets, zoneVisible: zoneVisible,
     placeChip: placeChip, clearBets: clearBets, rebet: rebet, doubleBets: doubleBets, allIn: allIn,
     lockBets: lockBets, dealRound: dealRound, settleRound: settleRound, startBetting: startBetting,
+    STAGE_DEFS: STAGE_DEFS, totalSteps: totalSteps, seqOf: seqOf, revealStages: revealStages, stageFor: stageFor,
+    handBrief: handBrief, revealBrief: revealBrief,
     AI_STYLES: AI_STYLES, AI_NAMES: AI_NAMES, styleOf: styleOf, aiPlaceBets: aiPlaceBets,
     ratios: ratios, streaks: streaks, bigRoad: bigRoad,
     haversine: haversine, roundCoord: roundCoord, distLabel: distLabel, nearbyRooms: nearbyRooms

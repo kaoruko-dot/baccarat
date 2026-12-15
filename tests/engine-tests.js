@@ -381,7 +381,138 @@
     eq(out[0].room.code, 'BBBBBB');
   });
 
-  /* ---------- 11. 반복 ---------- */
+  /* ---------- 11. 순차 공개 (플레이어 → 뱅커) ---------- */
+  function sides(st) { return st.steps.map(function (s) { return s.to; }).join(''); }
+  function keys(st) { return B.revealStages(st).map(function (s) { return s.key; }).join(','); }
+  t('공개 순서: P1 P2 B1 B2 (내추럴 4장)', function () {
+    var st = tableWith(['9s', '5h', 'Kh', '3d']);
+    B.dealRound(st);
+    eq(sides(st), 'ppbb');
+    eq(st.steps.map(function (s) { return s.n; }).join(''), '0101');
+    eq(keys(st), 'p2,b2');
+  });
+  t('공개 순서: 플레이어 스탠드 · 뱅커 히트 5장 → p2,b2,b3', function () {
+    var st = tableWith(['6s', '4h', 'Kh', 'Qd', '9c']);
+    B.dealRound(st);
+    eq(sides(st), 'ppbbb');
+    eq(keys(st), 'p2,b2,b3');
+  });
+  t('공개 순서: 6장 → p2,b2,p3,b3', function () {
+    var st = tableWith(['5s', 'Kh', '5h', 'Qd', '7c', '8s']);
+    B.dealRound(st);
+    eq(sides(st), 'ppbbpb');
+    eq(keys(st), 'p2,b2,p3,b3');
+  });
+  t('단계 안내: 플레이어 8 내추럴 → 뱅커 8 내추럴', function () {
+    var st = tableWith(['8s', '2h', 'Kh', '6d']);
+    B.dealRound(st);
+    st.reveal = 2;
+    var a = B.revealBrief(st);
+    eq(a.stage.key, 'p2');
+    eq(a.p.score, 8);
+    eq(a.p.tag, '내추럴');
+    eq(a.p.text, '플레이어 8 · 내추럴 8!');
+    eq(a.b.cards, 0);
+    eq(a.hint, '플레이어 8 · 내추럴 8!');
+    st.reveal = 4;
+    var b = B.revealBrief(st);
+    eq(b.stage.key, 'b2');
+    eq(b.b.tag, '내추럴');
+    eq(b.b.text, '뱅커 8 · 내추럴 8!');
+    eq(b.hint, '뱅커 8 · 내추럴 8!');
+  });
+  t('단계 안내: 플레이어 7 스탠드 (뱅커 내추럴)', function () {
+    var st = tableWith(['2s', '9h', '5h', 'Kd']);
+    B.dealRound(st);
+    eq(st.steps.length, 4);
+    st.reveal = 2;
+    var a = B.revealBrief(st);
+    eq(a.p.score, 7);
+    eq(a.p.tag, '스탠드');
+    eq(a.p.text, '플레이어 7 · 스탠드');
+  });
+  t('단계 안내: 플레이어 0 페어 → 3번째 카드 대기 → 뱅커 대기 → 결정', function () {
+    var st = tableWith(['Jh', '9s', 'Jd', '5d', '7c', '8h']);
+    B.dealRound(st);
+    eq(sides(st), 'ppbbpb');
+    st.reveal = 2;
+    var a = B.revealBrief(st);
+    eq(a.p.score, 0);
+    assert(a.p.pair);
+    eq(a.p.tag, '3번째 카드 대기');
+    eq(a.p.text, '플레이어 0 · 3번째 카드 대기 · 페어');
+    st.reveal = 4;
+    var b = B.revealBrief(st);
+    eq(b.stage.key, 'b2');
+    eq(b.b.score, 4);
+    eq(b.b.tag, '대기');
+    assert(!b.b.pair);
+    st.reveal = 5;
+    var c = B.revealBrief(st);
+    eq(c.stage.key, 'p3');
+    eq(c.p.score, 7);
+    eq(c.p.tag, '3번째 카드');
+    eq(c.b.tag, '3번째 카드 대기');
+    eq(c.hint, '플레이어 7 · 3번째 카드 → 7 · 페어');
+    st.reveal = 6;
+    var d = B.revealBrief(st);
+    eq(d.stage.key, 'b3');
+    eq(d.b.score, 2);
+    eq(d.b.tag, '3번째 카드');
+  });
+  t('단계 안내: 플레이어 4 · 뱅커 내추럴 — 공개 전엔 3번째 대기, 뱅커가 열리면 스탠드', function () {
+    var st = tableWith(['4s', '9h', 'Kh', 'Kd']);   // P 4 / B 9 내추럴
+    B.dealRound(st);
+    eq(st.steps.length, 4);
+    eq(st.playerDrew, false);
+    st.reveal = 2;
+    var a = B.revealBrief(st);
+    eq(a.p.tag, '3번째 카드 대기');                  // 뱅커 내추럴을 미리 흘리지 않는다
+    eq(a.p.text, '플레이어 4 · 3번째 카드 대기');
+    st.reveal = 4;
+    var b = B.revealBrief(st);
+    eq(b.p.tag, '스탠드');
+    eq(b.b.tag, '내추럴');
+  });
+  t('단계 안내: 뱅커 7 스탠드', function () {
+    var st = tableWith(['6s', '2h', 'Kh', '5d']);   // P 6 스탠드 / B 7 스탠드
+    B.dealRound(st);
+    eq(st.steps.length, 4);
+    st.reveal = 4;
+    var a = B.revealBrief(st);
+    eq(a.p.tag, '스탠드');
+    eq(a.b.tag, '스탠드');
+    eq(a.b.text, '뱅커 7 · 스탠드');
+  });
+  t('참가자 화면(view)에서도 같은 순서·안내', function () {
+    var view = {
+      stepCount: 6, reveal: 4, playerDrew: true, bankerDrew: true,
+      seq: ['p', 'p', 'b', 'b', 'p', 'b'],
+      steps: [
+        { to: 'p', card: C('Jh') }, { to: 'p', card: C('Jd') },
+        { to: 'b', card: C('9s') }, { to: 'b', card: C('5d') }
+      ]
+    };
+    var b = B.revealBrief(view);
+    eq(b.stage.key, 'b2');
+    eq(b.p.score, 0);
+    eq(b.b.score, 4);
+    eq(b.b.tag, '대기');
+    eq(b.total, 6);
+    eq(B.revealStages(view).length, 4);
+  });
+  t('공개가 끝나면 두 손 모두 최종 점수·조합', function () {
+    var st = tableWith(['5s', 'Kh', '5h', 'Qd', '7c', '8s']);
+    B.dealRound(st);
+    st.reveal = st.steps.length;
+    var b = B.revealBrief(st);
+    eq(b.p.score, 7);
+    eq(b.b.score, 8);
+    eq(b.p.tag, '3번째 카드');
+    eq(b.b.tag, '3번째 카드');
+  });
+
+  /* ---------- 12. 반복 ---------- */
   t('연속 100판 진행 — 오류 없음 + 리셔플 발생', function () {
     var st = B.createTable({ playerCount: 4, stack: 5000 });
     var reshuffles = 0;

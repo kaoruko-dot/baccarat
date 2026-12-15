@@ -1269,6 +1269,21 @@ button.pill:hover{background:rgba(255,255,255,.08); color:#eef6f0}
 }
 .pair-tag[hidden]{display:none}
 @keyframes pairPop{from{transform:scale(.6); opacity:0} to{transform:scale(1); opacity:1}}
+/* 순차 공개 — 손별 조합 배지 (내추럴 · 스탠드 · 3번째 카드 대기 …) */
+.combo-tag{
+  font-size:8.5px; font-weight:800; letter-spacing:.02em; padding:2px 6px; border-radius:999px;
+  color:#eaf6ee; background:rgba(255,255,255,.12); border:1px solid rgba(239,203,131,.40);
+  white-space:nowrap; animation:comboPop .3s ease both;
+}
+.combo-tag[hidden]{display:none}
+.combo-tag.natural{background:linear-gradient(180deg,#ffe6a8,#e9b455); color:#2a1c05; border-color:#fff0c4}
+.combo-tag.draw{background:rgba(127,180,255,.22); border-color:rgba(127,180,255,.55); color:#dfeeff}
+.combo-tag.stand{background:rgba(140,220,170,.18); border-color:rgba(140,220,170,.45); color:#e2f7ea}
+@keyframes comboPop{from{transform:scale(.82); opacity:.15} to{transform:scale(1); opacity:1}}
+/* 지금 카드가 열리는 손을 살짝 강조 */
+.bhand.active .bscore{box-shadow:0 0 0 2px rgba(255,230,168,.7), 0 0 18px rgba(255,214,130,.55)}
+.bhand.active .bcards{filter:drop-shadow(0 0 7px rgba(255,226,170,.35))}
+body.no-anim .bhand.active .bcards{filter:none}
 .bcards{display:flex; gap:5px; align-items:flex-end; justify-content:center; min-height:calc(var(--bcw) * 1.42)}
 .bcards .card-slot{width:var(--bcw); height:calc(var(--bcw) * 1.4); font-size:calc(var(--bcw) * .42)}
 .bcards .card-slot .s{font-size:calc(var(--bcw) * .34)}

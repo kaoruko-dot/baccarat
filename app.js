@@ -31,6 +31,7 @@
     guideStep: 0,
     deals: 0,                // 지금 판에서 화면에 그린 카드 수
     dealRound: -1,
+    stage: null,             // 지금 공개 중인 단계 (p2 · b2 · p3 · b3)
     roundBase: null,
     walletApplied: 0,
     stats: {},
@@ -234,14 +235,30 @@
       bScoreEl.classList.toggle('dim', !done && bS == null);
       bScoreEl.classList.toggle('win', done && res.winner === 'B');
     }
+    // 순차 공개 — 손별 점수·조합 배지와 지금 공개 중인 손
+    var brief = (st.phase === 'dealing' || st.phase === 'result') ? B.revealBrief(st) : null;
+    var stageSide = (brief && brief.stage && st.phase === 'dealing') ? brief.stage.to : '';
+    var curBrief = (brief && brief.stage) ? (brief.stage.to === 'b' ? brief.b : brief.p) : null;
+    var pCombo = $('pCombo'), bCombo = $('bCombo');
+    if (pCombo) setCombo(pCombo, brief && brief.p);
+    if (bCombo) setCombo(bCombo, brief && brief.b);
+    var pSideEl = $('playerSide'), bSideEl = $('bankerSide');
+    if (pSideEl) pSideEl.classList.toggle('active', stageSide === 'p');
+    if (bSideEl) bSideEl.classList.toggle('active', stageSide === 'b');
+
     var ppT = $('pPairTag'), bpT = $('bPairTag');
-    if (ppT) ppT.hidden = !(done && res.pPair);
-    if (bpT) bpT.hidden = !(done && res.bPair);
+    if (ppT) ppT.hidden = !(brief && brief.p.cards >= 2 && brief.p.pair);
+    if (bpT) bpT.hidden = !(brief && brief.b.cards >= 2 && brief.b.pair);
+
+    var mmTop = $('mmTop');
+    if (mmTop) mmTop.textContent = stageSide ? (stageSide === 'p' ? '플레이어' : '뱅커') : 'PUNTO';
 
     var mid = $('midResult');
     if (mid) {
-      mid.className = 'mm-res' + (done ? (res.winner === 'P' ? ' win-p' : res.winner === 'B' ? ' win-b' : ' win-t') : '');
-      mid.textContent = done ? (res.winner === 'P' ? '플레이어 승' : res.winner === 'B' ? '뱅커 승' : '타이') : 'BANCO';
+      mid.className = 'mm-res' + (done ? (res.winner === 'P' ? ' win-p' : res.winner === 'B' ? ' win-b' : ' win-t')
+        : (stageSide ? (stageSide === 'p' ? ' win-p' : ' win-b') : ''));
+      mid.textContent = done ? (res.winner === 'P' ? '플레이어 승' : res.winner === 'B' ? '뱅커 승' : '타이')
+        : (!stageSide ? 'BANCO' : (curBrief && curBrief.score != null ? String(curBrief.score) : '—'));
     }
     var mroad = $('mmRoad');
     if (mroad) {
@@ -258,7 +275,8 @@
     if (msub) {
       msub.textContent = done
         ? (res.naturalP || res.naturalB ? '내추럴 · 스탠드' : (res.playerDrew && res.bankerDrew ? '3번째 카드 2장' : '3번째 카드 1장'))
-        : (shoeLeft(st) <= B.RESHUFFLE_AT ? '슈가 얼마 남지 않았어요' : '8덱 슈 · 커미션 5%');
+        : (stageSide && curBrief ? (curBrief.desc || '카드 공개')
+          : (shoeLeft(st) <= B.RESHUFFLE_AT ? '슈가 얼마 남지 않았어요' : '8덱 슈 · 커미션 5%'));
     }
 
     // 베팅 구역
@@ -286,10 +304,28 @@
     if (reb) reb.disabled = !isBetting;
 
     renderSeats(st);
-    renderHelper(st);
+    renderHelper(st, brief);
     renderRoad(st);
     renderActions(st);
     updateBetTimer(st);
+  }
+
+  // 손별 조합 배지 (내추럴 · 스탠드 · 3번째 카드 대기 …)
+  function comboKind(b, tag) {
+    if (tag === '내추럴') return ' natural';
+    if (tag === '스탠드') return ' stand';
+    if (tag.indexOf('3번째') === 0) return ' draw';
+    return '';
+  }
+  function setCombo(el, b) {
+    var tag = (b && b.cards >= 2) ? b.tag : '';
+    el.className = 'combo-tag' + comboKind(b, tag);
+    el.textContent = tag;
+    el.hidden = !tag;
+  }
+  function comboHtml(b) {
+    if (!b || !b.cards) return '';
+    return '<b>' + b.name + '</b> ' + b.score + (b.desc ? ' · ' + esc(b.desc) : '') + (b.pair ? ' · 페어' : '');
   }
 
   function setText(id, unused, txt) {
@@ -356,7 +392,7 @@
     }).join('');
   }
 
-  function renderHelper(st) {
+  function renderHelper(st, brief) {
     var help = $('helper');
     if (!help) return;
     help.classList.toggle('on', S.helperOn !== false);
@@ -380,7 +416,11 @@
     if (st.phase === 'betting') {
       hint.innerHTML = '구역을 눌러 칩을 올리고 <b>딜</b>을 누르면 시작해요 · 남은 슈 <b>' + money(shoeLeft(st)) + '</b>장';
     } else if (st.phase === 'dealing') {
-      hint.innerHTML = '카드를 나누는 중… 3번째 카드는 규칙에 따라 자동으로 뽑아요.';
+      if (brief && brief.current && brief.current.cards >= 2) {
+        hint.innerHTML = comboHtml(brief.current);
+      } else {
+        hint.innerHTML = '플레이어 카드부터 차례로 공개해요. 3번째 카드는 규칙에 따라 자동으로 뽑아요.';
+      }
     } else if (st.result) {
       var lr = st.result;
       hint.innerHTML = '<b>' + (lr.winner === 'P' ? '플레이어' : lr.winner === 'B' ? '뱅커' : '타이') + '</b> · ' +
@@ -573,6 +613,9 @@
     S.lastResult = null;
     S.deals = 0;
     S.dealRound = -1;
+    S.stage = null;
+    S.loopToken++;
+    S.busy = false;
     S.roundBase = null;
     S.walletApplied = 0;
     S.chipSel = 1000;
@@ -596,6 +639,7 @@
     if (st.phase !== 'betting') return;
     S.inRound = true;
     S.lastResultShown = false;
+    S.stage = null;
     S.roundBase = st.seats.map(function (s) { return (s.chips || 0) + B.totalBet(s); });
     S.walletApplied = 0;
     // AI 베팅
@@ -665,19 +709,35 @@
     playDeal(token, d);
   }
 
+  var STAGE_GAP = { p2: 950, b2: 850, p3: 1000, b3: 800 };
+
   async function playDeal(token, d) {
     var st = S.table;
     if (d.reshuffled) { sfx('shuffle'); toast('남은 카드가 적어 새 슈(8덱)로 셔플했어요'); await sleep(420); }
-    for (var i = 1; i <= d.steps.length; i++) {
+    // 공개는 한 사람씩: 플레이어 두 장 → 뱅커 두 장 → 플레이어 3번째 → 뱅커 3번째
+    var stages = B.revealStages(st);
+    if (!stages.length) stages = [{ key: 'all', to: 'p', upto: (d.steps || []).length }];
+    st.reveal = 0;
+    S.stage = null;
+    render();
+    await sleep(320);
+    var shown = 0;
+    for (var k = 0; k < stages.length; k++) {
       if (token !== S.loopToken || S.table !== st) return;
-      st.reveal = i;
-      render();
-      sfx('card');
-      if (S.hooks.onReveal) S.hooks.onReveal(st, i);
-      await sleep(310);
+      var sg = stages[k];
+      var added = Math.max(1, sg.upto - shown);
+      st.reveal = sg.upto;
+      shown = sg.upto;
+      S.stage = sg.key;
+      render();                                       // 이 손의 점수·조합 안내까지 함께
+      for (var c = 0; c < added; c++) {
+        setTimeout(function () { sfx('card'); }, c * 90);
+      }
+      if (S.hooks.onReveal) S.hooks.onReveal(st, st.reveal);
+      await sleep(STAGE_GAP[sg.key] || 900);
     }
     if (token !== S.loopToken || S.table !== st) return;
-    await sleep(140);
+    await sleep(420);                                 // 두 손이 다 열린 뒤 잠깐 쉬고 결과로
     var res = B.settleRound(st);
     S.busy = false;
     S.lastResult = res;
@@ -1276,8 +1336,11 @@
     S.matchDone = false;
     S.deals = 0;
     S.dealRound = -1;
+    S.stage = null;
     S.betDeadline = 0;
     S.lastResult = null;
+    S.loopToken++;
+    S.busy = false;
     stopBetTimer();
     closeModal('resultModal');
     closeModal('refillModal');
@@ -1884,6 +1947,8 @@
       get state() { return S.table; },
       get S() { return S; },
       api: B,
+      get brief() { return S.table ? B.revealBrief(S.table) : null; },
+      get stage() { return S.stage; },
       startGame: startGame,
       startRound: startRound,
       deal: dealNow,
@@ -1939,7 +2004,7 @@
       // 온라인 참가자 화면: 방 상태(view)를 그대로 테이블로 사용한다
       setTable: function (view) {
         S.table = view;
-        if (S.deals > (view.reveal == null ? 0 : view.reveal)) { S.deals = 0; S.dealRound = -1; }
+        if (S.deals > (view.reveal == null ? 0 : view.reveal)) { S.deals = 0; S.dealRound = -1; S.stage = null; }
         render();
       },
       showResultIfNew: function (view) {

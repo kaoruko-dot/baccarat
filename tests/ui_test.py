@@ -114,13 +114,13 @@ def main():
             check("뱅커 구역 1,000 베팅", bet == 1000, bet)
             pg.screenshot(path=str(OUT / "baccarat-bet-desktop.png"))
 
-            # 딜
+            # 딜 (순차 공개: 플레이어 → 뱅커 → 3번째 카드)
             pg.click("#btnDeal")
-            pg.wait_for_timeout(2600)
+            pg.wait_for_function("() => window.__bacc.state && window.__bacc.state.phase === 'result'", timeout=20000)
             cards = pg.evaluate("() => { const t = window.__bacc.state; return { p: t.player.length, b: t.banker.length, steps: t.steps.length, phase: t.phase }; }")
             check("카드 딜링 (2~3장씩)", 2 <= cards["p"] <= 3 and 2 <= cards["b"] <= 3, cards)
+            pg.wait_for_function("() => !document.getElementById('resultModal').hidden", timeout=20000)
             pg.screenshot(path=str(OUT / "baccarat-deal-desktop.png"))
-            pg.wait_for_timeout(1200)
             check("결과 모달 표시", pg.evaluate("!document.getElementById('resultModal').hidden"))
             pg.screenshot(path=str(OUT / "baccarat-result-desktop.png"))
 
@@ -129,7 +129,7 @@ def main():
             pg.wait_for_timeout(400)
             pg.click("[data-zone='player']")
             pg.click("#btnDeal")
-            pg.wait_for_timeout(3600)
+            pg.wait_for_function("() => !document.getElementById('resultModal').hidden", timeout=20000)
             if pg.evaluate("!document.getElementById('resultModal').hidden"):
                 pg.click("#btnNextHand")
                 pg.wait_for_timeout(300)
@@ -212,7 +212,7 @@ def main():
             pg.click("[data-zone='player']")
             pg.wait_for_timeout(150)
             pg.click("#btnDeal")
-            pg.wait_for_timeout(3200)
+            pg.wait_for_function("() => !document.getElementById('resultModal').hidden", timeout=20000)
             check("모바일 결과 창", pg.evaluate("!document.getElementById('resultModal').hidden"))
             pg.screenshot(path=str(OUT / "baccarat-result-mobile.png"))
             ctx.close()
@@ -228,7 +228,7 @@ def main():
             pg.wait_for_timeout(800)
             pg.click("[data-zone='banker']")
             pg.click("#btnDeal")
-            pg.wait_for_timeout(3200)
+            pg.wait_for_function("() => !document.getElementById('resultModal').hidden", timeout=20000)
             pg.screenshot(path=str(OUT / "baccarat-result-ipad.png"))
             ov = overflow(pg)
             check("아이패드 가로 넘침 0", ov["scroll"] <= 0 and not ov["wide"], json.dumps(ov)[:400])

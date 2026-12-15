@@ -412,6 +412,28 @@ t('연속 30판을 돌려도 오류 없이 진행되고 슈가 리셔플된다',
   assert.strictEqual(st.history.length, 30);
 });
 
+console.log('\n[12] 순차 공개 (플레이어 → 뱅커)');
+t('공개 순서는 P P B B (3번째 카드는 한 장씩)', () => {
+  const st = tableWith(['5s', 'Kh', '5h', 'Qd', '7c', '8s']);
+  B.dealRound(st);
+  assert.strictEqual(st.steps.map(s => s.to).join(''), 'ppbbpb');
+  assert.strictEqual(B.revealStages(st).map(s => s.key).join(','), 'p2,b2,p3,b3');
+});
+t('단계별 안내 — 내추럴 · 대기 · 3번째 카드', () => {
+  const st = tableWith(['Jh', '9s', 'Jd', '5d', '7c', '8h']);
+  B.dealRound(st);
+  st.reveal = 2;
+  const a = B.revealBrief(st);
+  assert.strictEqual(a.p.tag, '3번째 카드 대기');
+  assert.strictEqual(a.p.text, '플레이어 0 · 3번째 카드 대기 · 페어');
+  st.reveal = 4;
+  assert.strictEqual(B.revealBrief(st).b.tag, '대기');
+  st.reveal = 5;
+  assert.strictEqual(B.revealBrief(st).p.tag, '3번째 카드');
+  st.reveal = 6;
+  assert.strictEqual(B.revealBrief(st).b.text, '뱅커 2 · 3번째 카드 → 2');
+});
+
 console.log('\n────────────────────────');
 console.log(`통과 ${pass} · 실패 ${fail}`);
 if (fail) { fails.forEach(f => console.log('  · ' + f)); process.exit(1); }
