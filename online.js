@@ -1041,7 +1041,7 @@
 
   // 참가자가 보낸 베팅을 방장이 반영한다
   function handlePendingBet(pa) {
-        if (!O.isHost || !O.engine) return;
+    if (!O.isHost || !O.engine) return;
     var stamp = String(pa.seq != null ? pa.seq : pa.at || '');
     if (stamp && stamp === O.lastPendingApplied) return;
     var st = O.engine;
@@ -1054,7 +1054,7 @@
       if (seatIdx < 0) { O.lastPendingApplied = stamp; clearPendingIfSame(pa); return; }
     }
     O.lastPendingApplied = stamp;
-        applyBetsToSeat(st, seatIdx, pa.bets || B.emptyBets());
+    applyBetsToSeat(st, seatIdx, pa.bets || B.emptyBets());
     App.render();
     writePublic();
     clearPendingIfSame(pa);
