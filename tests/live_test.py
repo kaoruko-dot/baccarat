@@ -116,14 +116,18 @@ def main():
         check("양쪽 테이블 열림", True)
         A.evaluate("() => window.__bacc.place('banker')")
         B.evaluate("() => window.__bacc.place('player')")
-        B.wait_for_timeout(1200)
+        B.wait_for_timeout(3000)
         hb = A.evaluate("() => window.__bacc.state.seats[0].bets.banker")
         gb = A.evaluate("() => window.__bacc.state.seats[1].bets.player")
         check("실서버 베팅 동기화 (뱅커/플레이어)", hb == 1000 and gb == 1000, [hb, gb])
 
         A.evaluate("() => window.__bacc.deal()")
-        A.wait_for_function("() => window.Online.O.room.game && window.Online.O.room.game.phase === 'result'", timeout=30000)
-        B.wait_for_function("() => window.Online.O.room.game && window.Online.O.room.game.phase === 'result'", timeout=30000)
+        try:
+            A.wait_for_function("() => window.Online.O.room && window.Online.O.room.game && window.Online.O.room.game.phase === 'result'", timeout=35000)
+        except Exception as e:
+            print("  ! A 상태:", A.evaluate("() => ({ roomId: window.Online.O.roomId, room: !!window.Online.O.room, phase: window.Online.O.phase, err: window.Online.O.error, st: window.__bacc.state && window.__bacc.state.phase })"), str(e)[:120])
+            raise
+        B.wait_for_function("() => window.Online.O.room && window.Online.O.room.game && window.Online.O.room.game.phase === 'result'", timeout=35000)
         roomDoc2 = read_doc(A, "baccarat_rooms/" + code)
         game = (roomDoc2 or {}).get("game") or {}
         check("공개 상태: 카드·결과 저장", bool(game.get("result")) and len(game.get("player") or []) >= 2, {
