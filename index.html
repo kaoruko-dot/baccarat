@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<meta name="color-scheme" content="dark" />
+<title>바카라 · 가상 칩</title>
+<meta name="description" content="실제 돈 없이 가상 칩으로 즐기는 정통 바카라(Punto Banco). 8덱 슈, 플레이어·뱅커·타이·페어 배팅, 출목표와 초보자 가이드, 친구와 온라인 방." />
+<meta name="theme-color" content="#0a1611" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black" />
+<meta name="apple-mobile-web-app-title" content="바카라" />
+<link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+<link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png" />
+<link rel="manifest" href="./manifest.json" />
+<link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+<div class="app" id="app">
+<div class="main-col">
+  <header class="topbar">
+    <button class="leave-pill" id="btnLeave" type="button" aria-label="게임에서 나가기"><span class="lp-arrow" aria-hidden="true">←</span>나가기</button>
+    <div class="brand" role="button" tabindex="0" id="btnHome" title="홈으로">
+      <span class="brand-mark">♦</span>
+      <span class="brand-name">바카라</span>
+      <span class="brand-tag">가상 칩</span>
+    </div>
+    <div class="my-chips" id="myChips"><span>내 칩</span><b>2,000</b></div>
+    <button class="acct-pill" id="btnAccount" type="button"><span class="acct-dot" id="acctDot"></span><span id="acctLabel">로그인</span></button>
+    <nav class="tools">
+      <div class="modes" id="modeSeg" role="tablist" aria-label="게임 모드">
+        <button type="button" data-mode="single" class="on" role="tab" aria-selected="true">싱글</button>
+        <button type="button" data-mode="online" role="tab" aria-selected="false">온라인</button>
+      </div>
+      <button class="tool an-toggle" id="btnAnalysis" type="button" aria-pressed="false"><i>📊</i>출목표</button>
+      <button class="tool" id="btnGuide" type="button"><i>📖</i>가이드</button>
+      <button class="tool" id="btnRules" type="button"><i>📋</i>규칙표</button>
+      <button class="tool toggle on" id="btnHelper" type="button" aria-pressed="true"><i>💡</i>도우미</button>
+      <button class="tool" id="btnSettings" type="button"><i>⚙️</i>설정</button>
+      <button class="tool" id="btnNew" type="button"><i>🔄</i>새 게임</button>
+    </nav>
+  </header>
+
+  <div class="roombar" id="roomBar" hidden>
+    <span class="room-code">방 <b id="roomCode">—</b></span>
+    <span class="room-status" id="roomStatus">연결 중…</span>
+    <span class="room-wait" id="roomWait" hidden></span>
+    <button class="mini-btn" id="btnCopyRoom" type="button">링크 복사</button>
+    <button class="mini-btn" id="btnLeaveRoom" type="button">나가기</button>
+  </div>
+
+  <main class="stage">
+    <div class="table-wrap" id="tableWrap">
+      <div class="felt"><div class="felt-rim"></div><div class="felt-line"></div><div class="felt-mark"><span class="sp">♦</span><span class="tx">PUNTO BANCO</span></div></div>
+
+      <div class="b-top">
+        <span class="shoe-pill" id="shoePill" title="슈에 남은 카드">🂠 <b>416</b></span>
+        <span class="round-pill" id="roundPill">1판</span>
+        <span class="timer-pill" id="betTimer" hidden><span>베팅</span><b>30</b><span>초</span></span>
+        <span class="phase-pill" id="phasePill">베팅</span>
+      </div>
+
+      <section class="bhands" id="bhands" aria-label="테이블 카드">
+        <div class="bhand banker" id="bankerSide">
+          <div class="bhand-top">
+            <span class="side-name"><i class="side-dot red"></i>뱅커</span>
+            <span class="pair-tag" id="bPairTag" hidden>페어</span>
+            <b class="bscore" id="bScore">—</b>
+          </div>
+          <div class="bcards" id="bCards"></div>
+        </div>
+        <div class="mid-mark">
+          <span class="mm-top">PUNTO</span>
+          <b class="mm-res" id="midResult">BANCO</b>
+          <span class="mm-sub" id="midSub">8덱 슈 · 커미션 5%</span>
+          <div class="mm-road" id="mmRoad"></div>
+        </div>
+        <div class="bhand player" id="playerSide">
+          <div class="bhand-top">
+            <span class="side-name"><i class="side-dot blue"></i>플레이어</span>
+            <span class="pair-tag" id="pPairTag" hidden>페어</span>
+            <b class="bscore" id="pScore">—</b>
+          </div>
+          <div class="bcards" id="pCards"></div>
+        </div>
+      </section>
+
+      <section class="bet-grid" id="betGrid" aria-label="베팅 구역">
+        <button class="zone z-player" type="button" data-zone="player">
+          <span class="z-name">플레이어</span>
+          <span class="z-odds">1:1</span>
+          <b class="z-amt" data-amt="player">0</b>
+          <span class="z-under">P</span>
+        </button>
+        <button class="zone z-tie" type="button" data-zone="tie">
+          <span class="z-name">타이</span>
+          <span class="z-odds">8:1</span>
+          <b class="z-amt" data-amt="tie">0</b>
+          <span class="z-under">T</span>
+        </button>
+        <button class="zone z-banker" type="button" data-zone="banker">
+          <span class="z-name">뱅커</span>
+          <span class="z-odds">0.95:1</span>
+          <b class="z-amt" data-amt="banker">0</b>
+          <span class="z-under">B</span>
+        </button>
+        <button class="zone z-pair z-ppair" type="button" data-zone="pPair">
+          <span class="z-name">P 페어</span>
+          <span class="z-odds">11:1</span>
+          <b class="z-amt" data-amt="pPair">0</b>
+        </button>
+        <button class="zone z-pair z-bpair" type="button" data-zone="bPair">
+          <span class="z-name">B 페어</span>
+          <span class="z-odds">11:1</span>
+          <b class="z-amt" data-amt="bPair">0</b>
+        </button>
+      </section>
+
+      <div class="seats" id="seats" aria-label="참가자"></div>
+      <div class="table-note" id="tableNote"></div>
+    </div>
+  </main>
+
+  <section class="helper on" id="helper" aria-live="polite" role="button" tabindex="0" aria-label="출목표·지난 판 자세히 보기">
+    <div class="helper-row1">
+      <span class="helper-label">출목표</span>
+      <b class="helper-hand" id="helperHand">아직 판이 없어요</b>
+      <span class="helper-strong" id="helperStrong" hidden>🔥 뱅커 연속!</span>
+      <span class="strength"><i id="strengthBar"></i></span>
+      <span class="strength-val" id="strengthVal">—</span>
+    </div>
+    <div class="helper-row2" id="helperHint">베팅 구역을 눌러 칩을 올리고 <b>딜</b>을 누르면 한 판이 시작돼요.</div>
+    <span class="helper-more" aria-hidden="true">자세히 ›</span>
+  </section>
+
+  <footer class="bfoot" id="bfoot">
+    <div class="chipbar" id="chipBar" role="group" aria-label="칩 선택">
+      <button class="chip c100" type="button" data-chip="100"><i>100</i></button>
+      <button class="chip c500" type="button" data-chip="500"><i>500</i></button>
+      <button class="chip c1000 on" type="button" data-chip="1000"><i>1천</i></button>
+      <button class="chip c5000" type="button" data-chip="5000"><i>5천</i></button>
+      <div class="bet-sum"><span>내 베팅</span><b id="betSum">0</b></div>
+    </div>
+    <div class="betbar">
+      <button class="bsm" type="button" id="btnClear">초기화</button>
+      <button class="bsm" type="button" id="btnRebet">재베팅</button>
+      <button class="bsm" type="button" id="btnDouble">2배</button>
+      <button class="bsm" type="button" id="btnAllin">올인</button>
+      <button class="act deal" id="btnDeal" type="button">딜</button>
+    </div>
+  </footer>
+</div>
+
+<!-- ===== 출목표 · 분석 패널 (데스크톱 사이드 / 모바일 바텀시트) ===== -->
+<aside class="road-panel analysis" id="roadPanel" aria-label="출목표와 지난 판 분석">
+  <div class="an-top">
+    <span class="an-grip" aria-hidden="true"></span>
+    <h2 class="an-title">출목표 · 분석</h2>
+    <button class="an-close" id="anClose" type="button" aria-label="닫기">✕</button>
+  </div>
+  <div class="an-scroll" id="anScroll">
+    <section class="an-block">
+      <header class="an-head">
+        <h3>비드 플레이트</h3>
+        <span class="an-mini" id="beadCount">0판</span>
+      </header>
+      <div class="bead" id="beadPlate"></div>
+      <p class="an-note">왼쪽 위부터 한 판씩 · <b class="tP">P</b> 플레이어 · <b class="tB">B</b> 뱅커 · <b class="tT">T</b> 타이</p>
+    </section>
+    <section class="an-block">
+      <header class="an-head"><h3>빅 로드</h3></header>
+      <div class="bigroad" id="bigRoad"></div>
+      <p class="an-note">같은 결과는 아래로, 결과가 바뀌면 새 줄로 이어져요.</p>
+    </section>
+    <section class="an-block">
+      <header class="an-head"><h3>P / B / T 비율</h3><span class="an-mini" id="ratioGames">0판</span></header>
+      <div class="ratio-bars" id="ratioBars"></div>
+      <div class="shoe-line" id="shoeLine">슈 416장</div>
+    </section>
+    <section class="an-block" id="lastBlock">
+      <header class="an-head"><h3>지난 판 상세</h3><span class="an-mini" id="lastRound">—</span></header>
+      <div class="last-detail" id="lastDetail">
+        <p class="an-empty">한 판을 마치면 왜 플레이어/뱅커가 이겼는지, 3번째 카드를 왜 뽑았는지 여기에 정리해 드려요.</p>
+      </div>
+    </section>
+    <section class="an-block">
+      <header class="an-head"><h3>내 구역별 손익</h3><span class="an-mini">최근 판</span></header>
+      <div class="zone-nets" id="zoneNets"><p class="an-empty">아직 정산된 판이 없어요.</p></div>
+      <p class="an-note">뱅커 승리는 5% 커미션을 뺀 뒤 칩 단위로 내림해 지급해요.</p>
+    </section>
+  </div>
+</aside>
+<div class="an-backdrop" id="anBackdrop" hidden></div>
+
+<!-- ===== 홈(로비) 화면 — 대시보드 3단 ===== -->
+<section class="home" id="home" hidden aria-label="홈">
+  <div class="home-wrap">
+
+    <header class="home-top">
+      <div class="home-brand">
+        <span class="home-logo" aria-hidden="true">♦</span>
+        <span class="home-name">바카라</span>
+        <span class="home-sub">가상 칩</span>
+      </div>
+      <button class="nick-chip" id="homeNick" type="button" data-home="account" aria-label="계정 · 닉네임 바꾸기">
+        <span class="nick-av" id="homeNickAv">?</span>
+        <b id="homeNickName">로그인</b>
+        <i id="homeNickAct">변경</i>
+      </button>
+      <div class="home-tools">
+        <span class="pill live off" id="homeLive"><span class="live-dot"></span><span id="homeLiveText">오프라인</span></span>
+        <button class="pill" id="homeRecord" type="button" data-home="account"><span id="homeRecordText">전적 —</span></button>
+        <button class="pill coupon-pill" id="homeCoupons" type="button">🎟 쿠폰함<i class="cp-dot" id="couponDot" hidden></i></button>
+        <button class="pill" type="button" data-home="rules">규칙표</button>
+        <button class="pill" type="button" data-home="guide">게임 방법</button>
+        <button class="pill" type="button" id="homeSettings">설정</button>
+      </div>
+    </header>
+
+    <div class="home-grid">
+
+      <section class="hcard chips-card" aria-label="내 칩과 전적">
+        <div class="cc-top">
+          <span class="cc-label">내 보유 칩</span>
+          <span class="cc-tag" id="chipsTag">연습</span>
+        </div>
+        <div class="cc-amount"><b id="chipsValue">2,000</b><span>칩</span></div>
+        <div class="cc-record" id="chipsRecord">0승 0패</div>
+        <div class="cc-spacer" aria-hidden="true"></div>
+        <button class="cc-manage" id="chipsManage" type="button"><span id="chipsManageText">계정 연동</span><i aria-hidden="true">›</i></button>
+      </section>
+
+      <section class="modes-grid" aria-label="게임 모드">
+        <button class="mode-card m-online" id="homeOnline" type="button">
+          <span class="mtag">멀티</span>
+          <span class="art" aria-hidden="true">
+            <i class="pc indigo"><span class="rk">9</span><span class="su">♠</span></i>
+            <i class="pc slate"><span class="rk">8</span><span class="su">♥</span></i>
+          </span>
+          <span class="mbody"><b class="mtitle">온라인 방 만들기</b><span class="msub">새 방 열고 친구 초대</span></span>
+        </button>
+
+        <button class="mode-card m-join" id="homeJoin" type="button">
+          <span class="mtag">코드</span>
+          <span class="art" aria-hidden="true">
+            <i class="pc wine"><span class="rk">A</span><span class="su">♦</span></i>
+            <i class="pc rose"><span class="rk">K</span><span class="su">♣</span></i>
+          </span>
+          <span class="mbody"><b class="mtitle">코드로 방 입장</b><span class="msub">6자리 코드로 바로 참여</span></span>
+        </button>
+
+        <button class="mode-card m-solo" id="homeSolo" type="button">
+          <span class="mtag">혼자</span>
+          <span class="art" aria-hidden="true">
+            <i class="pc teal"><span class="rk">7</span><span class="su">♠</span></i>
+            <i class="pc mint"><span class="rk">7</span><span class="su">♥</span></i>
+          </span>
+          <span class="mbody"><b class="mtitle">AI와 연습모드</b><span class="msub" id="soloSub">2~8명 AI와 10판 매치</span></span>
+        </button>
+
+        <button class="mode-card m-quick" id="homeQuick" type="button">
+          <span class="mtag" id="quickTag">손해 없음</span>
+          <span class="art" aria-hidden="true">
+            <i class="pc amber"><span class="rk">6</span><span class="su">♣</span></i>
+            <i class="pc indigo"><span class="rk">5</span><span class="su">♦</span></i>
+          </span>
+          <span class="mbody"><b class="mtitle" id="quickTitle">빠른 8인 대전</b><span class="msub" id="quickSub">2,000칩 시작 · 딴 만큼만 적립</span></span>
+        </button>
+      </section>
+
+      <section class="hcard lobby-card" aria-label="현재 열린 방">
+        <header class="lc-head">
+          <h2 id="lobbyTitle">온라인 로비</h2>
+          <span class="lc-badge" id="lobbyCount">0</span>
+        </header>
+        <div class="lc-body" id="lobbyBody"></div>
+      </section>
+    </div>
+
+    <div class="invite" id="inviteBar">
+      <span class="invite-lbl">친구에게 이 주소를 보내면 같이 즐길 수 있습니다</span>
+      <code class="invite-url" id="inviteUrl">kaoruko-dot.github.io/baccarat/</code>
+      <button class="invite-copy" id="inviteCopy" type="button">복사</button>
+      <button class="invite-qr" id="inviteQr" type="button" aria-label="QR 코드로 초대">📱 QR</button>
+    </div>
+
+  </div>
+</section>
+
+<!-- ===== 설정 ===== -->
+<div class="modal" id="settingsModal" hidden>
+  <div class="sheet">
+    <div class="sheet-head">
+      <h2 id="settingsTitle">게임 설정</h2>
+      <button class="icon-x" type="button" data-close="settingsModal" aria-label="닫기">✕</button>
+    </div>
+    <div class="field">
+      <div class="field-label">테이블 인원 <span class="hint">나 포함 2~8명</span></div>
+      <div class="seg" id="countSeg" role="group" aria-label="테이블 인원">
+        <button type="button" data-n="2">2</button>
+        <button type="button" data-n="3">3</button>
+        <button type="button" data-n="4">4</button>
+        <button type="button" data-n="5">5</button>
+        <button type="button" data-n="6">6</button>
+        <button type="button" data-n="7">7</button>
+        <button type="button" data-n="8">8</button>
+      </div>
+    </div>
+    <div class="field">
+      <div class="field-label">매치 판수 <span class="hint">끝나면 최종 결산</span></div>
+      <div class="seg" id="matchSeg" role="group" aria-label="매치 판수">
+        <button type="button" data-v="10">10판 (기본)</button>
+        <button type="button" data-v="0">무제한</button>
+      </div>
+    </div>
+    <div class="field">
+      <div class="field-label">시작 칩</div>
+      <div class="seg" id="stackSeg" role="group" aria-label="시작 칩">
+        <button type="button" data-v="1000">1,000</button>
+        <button type="button" data-v="2000">2,000</button>
+        <button type="button" data-v="5000">5,000</button>
+      </div>
+    </div>
+    <div class="field">
+      <div class="field-label">애니메이션 <span class="hint">카드 딜링 · 3D 플립 · 칩 이동</span></div>
+      <div class="seg" id="animSeg" role="group" aria-label="애니메이션">
+        <button type="button" data-v="1">켜기</button>
+        <button type="button" data-v="0">끄기 (빠르게)</button>
+      </div>
+    </div>
+    <div class="field">
+      <div class="field-label">사운드·효과 <span class="hint">칩 소리 · 카드 딜링음</span></div>
+      <div class="seg" id="soundSeg" role="group" aria-label="사운드">
+        <button type="button" data-v="1">켜기</button>
+        <button type="button" data-v="0">끄기</button>
+      </div>
+    </div>
+    <div class="field">
+      <div class="field-label">베팅 제한시간 <span class="hint">30초 · 넘으면 자동으로 딜</span></div>
+      <div class="seg" id="betSeg" role="group" aria-label="베팅 제한시간">
+        <button type="button" data-v="1">켜기 (30초)</button>
+        <button type="button" data-v="0">끄기</button>
+      </div>
+    </div>
+    <div class="field">
+      <div class="field-label">진행 속도 <span class="hint">카드 · 칩 애니메이션 · 결과 확인</span></div>
+      <div class="seg" id="tempoSeg" role="group" aria-label="진행 속도">
+        <button type="button" data-v="slow">느리게</button>
+        <button type="button" data-v="normal">보통 (추천)</button>
+        <button type="button" data-v="fast">빠르게</button>
+      </div>
+    </div>
+    <p class="sheet-note">가상 칩으로만 즐기는 게임이에요. 실제 돈은 오가지 않습니다. 파산하면 칩이 자동으로 채워지지 않아요 — 쿠폰을 쓰거나 ⚡ 빠른 8인 대전에서 칩을 벌어오세요.</p>
+    <div class="sheet-actions">
+      <button class="btn ghost" type="button" id="btnOpenGuide">튜토리얼 보기</button>
+      <button class="btn primary" type="button" id="btnStart">게임 시작</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 튜토리얼 ===== -->
+<div class="modal" id="guideModal" hidden>
+  <div class="sheet guide">
+    <div class="sheet-head">
+      <h2>초보자 가이드</h2>
+      <button class="icon-x" type="button" data-close="guideModal" aria-label="닫기">✕</button>
+    </div>
+    <div class="guide-body" id="guideBody"></div>
+    <div class="guide-foot">
+      <div class="dots" id="guideDots"></div>
+      <div class="guide-nav">
+        <button class="btn ghost" type="button" id="guidePrev">이전</button>
+        <button class="btn primary" type="button" id="guideNext">다음</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 규칙표 ===== -->
+<div class="modal" id="rulesModal" hidden>
+  <div class="sheet ranks">
+    <div class="sheet-head">
+      <h2>바카라 규칙표 <span class="head-sub">한 장 요약</span></h2>
+      <button class="icon-x" type="button" data-close="rulesModal" aria-label="닫기">✕</button>
+    </div>
+    <div class="ranks-list rules-list" id="rulesList"></div>
+    <p class="sheet-note">점수는 합계의 일의 자리예요. 10·J·Q·K는 0점, A는 1점. 8·9(내추럴)가 나오면 더 뽑지 않아요.</p>
+  </div>
+</div>
+
+<!-- ===== 계정 ===== -->
+<div class="modal" id="authModal" hidden>
+  <div class="sheet">
+    <div class="sheet-head">
+      <h2>계정 <span class="head-sub">바카라 전적 · 칩</span></h2>
+      <button class="icon-x" type="button" data-close="authModal" aria-label="닫기">✕</button>
+    </div>
+    <div class="auth-body" id="authBody"></div>
+  </div>
+</div>
+
+<!-- ===== 온라인 ===== -->
+<div class="modal" id="onlineModal" hidden>
+  <div class="sheet online">
+    <div class="sheet-head">
+      <h2 id="onlineTitle">온라인 방</h2>
+      <button class="icon-x" type="button" data-close="onlineModal" aria-label="닫기">✕</button>
+    </div>
+    <div class="online-body" id="onlineBody"></div>
+  </div>
+</div>
+
+<!-- ===== 매치 최종 결산 (10판) ===== -->
+<div class="modal" id="matchModal" hidden>
+  <div class="sheet result match">
+    <div class="match-head">
+      <h2 id="matchTitle">10판 매치 결과</h2>
+      <p class="match-sub" id="matchSub"></p>
+    </div>
+    <div class="match-hero" id="matchHero"></div>
+    <div class="an-rank-list match-ranks" id="matchRanks"></div>
+    <p class="match-me" id="matchMe"></p>
+    <div class="sheet-actions">
+      <button class="btn ghost" type="button" id="btnMatchHome">홈으로</button>
+      <button class="btn primary" type="button" id="btnMatchAgain">다시 10판 하기</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 판 결과 ===== -->
+<div class="modal" id="resultModal" hidden>
+  <div class="sheet result">
+    <h2 id="resultTitle">판 결과</h2>
+    <div class="result-body" id="resultBody"></div>
+    <p class="res-hold" id="resultHold" hidden></p>
+    <div class="sheet-actions">
+      <button class="btn primary wide" type="button" id="btnNextHand">다음 판</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 쿠폰함 ===== -->
+<div class="modal" id="couponModal" hidden>
+  <div class="sheet coupon">
+    <div class="sheet-head">
+      <h2>🎟 쿠폰함</h2>
+      <button class="icon-x" type="button" data-close="couponModal" aria-label="닫기">✕</button>
+    </div>
+    <p class="sheet-note">친구에게 받은 쿠폰 코드를 입력하면 칩으로 바꿀 수 있어요. 한 쿠폰은 한 번만 사용할 수 있습니다.</p>
+    <form id="couponForm" autocomplete="off">
+      <div class="coupon-row">
+        <input class="coupon-input" id="couponCode" type="text" placeholder="쿠폰 코드 입력" maxlength="20"
+               autocapitalize="characters" autocomplete="off" spellcheck="false" aria-label="쿠폰 코드" />
+        <button class="btn primary coupon-submit" id="btnCouponUse" type="submit">등록</button>
+      </div>
+      <p class="coupon-msg" id="couponMsg"></p>
+      <div class="coupon-balance"><span>내 보유 칩</span><b id="couponBalance">2,000</b></div>
+      <div class="coupon-used-title">사용한 쿠폰</div>
+      <div class="coupon-used" id="couponUsed"></div>
+    </form>
+  </div>
+</div>
+
+<!-- ===== 칩 부족 안내 (무료 리필 없음) ===== -->
+<div class="modal" id="refillModal" hidden>
+  <div class="sheet result">
+    <h2>보유 칩이 부족해요!</h2>
+    <p class="result-text">파산하면 칩이 자동으로 채워지지 않아요.<br>쿠폰을 쓰거나 ⚡ 빠른 8인 대전에서 칩을 벌어오세요.</p>
+    <div class="sheet-actions">
+      <button class="btn primary wide" type="button" id="btnGoQuick">⚡ 빠른 8인 대전</button>
+      <button class="btn ghost wide" type="button" id="btnGoCoupon">🎟 쿠폰 입력</button>
+      <button class="btn ghost wide" type="button" id="btnGoHome">홈으로</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 나가기 확인 ===== -->
+<div class="modal" id="leaveModal" hidden>
+  <div class="sheet">
+    <div class="sheet-head"><h2>방에서 나갈까요?</h2>
+      <button class="icon-x" type="button" data-close="leaveModal" aria-label="닫기">✕</button>
+    </div>
+    <p class="sheet-note">나가면 이번 판 베팅은 정산되고 방 목록에서도 빠집니다. 친구에게 받은 초대 코드로 다시 들어올 수 있어요.</p>
+    <div class="sheet-actions">
+      <button class="btn ghost" type="button" id="btnLeaveCancel">계속 하기</button>
+      <button class="btn danger" type="button" id="btnLeaveConfirm">나가기</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== QR 초대 ===== -->
+<div class="modal" id="qrModal" hidden>
+  <div class="sheet qr-sheet">
+    <div class="sheet-head">
+      <h2>📱 QR로 초대</h2>
+      <button class="icon-x" type="button" data-close="qrModal" aria-label="닫기">✕</button>
+    </div>
+    <div class="qr-body" id="qrBody"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+<script src="./engine.js"></script>
+<script src="./app.js"></script>
+<script src="./qr.js"></script>
+<script src="./online.js"></script>
+</body>
+</html>

@@ -1,0 +1,33 @@
+{
+  "name": "바카라 · 가상 칩",
+  "short_name": "바카라",
+  "description": "실제 돈 없이 가상 칩으로 즐기는 정통 바카라 — 8덱 슈, 플레이어·뱅커·타이·페어 베팅, 출목표와 초보자 가이드, 친구와 온라인 방",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#0a1611",
+  "theme_color": "#0a1611",
+  "lang": "ko",
+  "dir": "ltr",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
