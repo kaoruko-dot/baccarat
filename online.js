@@ -1041,12 +1041,13 @@
 
   // 참가자가 보낸 베팅을 방장이 반영한다
   function handlePendingBet(pa) {
+    console.log('DBG pending', JSON.stringify(pa));
     if (!O.isHost || !O.engine) return;
     var stamp = String(pa.seq != null ? pa.seq : pa.at || '');
     if (stamp && stamp === O.lastPendingApplied) return;
     var st = O.engine;
-    if (st.phase !== 'betting') { O.lastPendingApplied = stamp; clearPendingIfSame(pa); return; }
-    if (pa.roundNo !== st.roundNo) { O.lastPendingApplied = stamp; clearPendingIfSame(pa); return; }
+    if (st.phase !== 'betting') { console.log('DBG skip phase', st.phase); O.lastPendingApplied = stamp; clearPendingIfSame(pa); return; }
+    if (pa.roundNo !== st.roundNo) { console.log('DBG skip round', pa.roundNo, st.roundNo); O.lastPendingApplied = stamp; clearPendingIfSame(pa); return; }
     var seatIdx = -1;
     (O.order || []).forEach(function (seatNo, i) { if (seatNo === pa.seat) seatIdx = i; });
     if (seatIdx < 0 || !st.seats[seatIdx] || st.seats[seatIdx].uid && pa.uid && st.seats[seatIdx].uid !== pa.uid) {
@@ -1054,6 +1055,7 @@
       if (seatIdx < 0) { O.lastPendingApplied = stamp; clearPendingIfSame(pa); return; }
     }
     O.lastPendingApplied = stamp;
+    console.log('DBG apply', seatIdx, JSON.stringify(pa.bets), JSON.stringify(O.order), st.phase, st.roundNo, pa.roundNo);
     applyBetsToSeat(st, seatIdx, pa.bets || B.emptyBets());
     App.render();
     writePublic();
