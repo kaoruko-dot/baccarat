@@ -729,6 +729,7 @@
     }
     App.setHooks(null);
     App.setNextHandler(null);
+    if (App.hideResult) App.hideResult();
     if (!silent) {
       App.setModeUI('single');
       if (!App.S.table || App.S.table.phase === 'betting') App.openSettings('게임 설정');

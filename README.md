@@ -65,6 +65,9 @@ python3 tests/run_engine_tests.py     # 엔진 단위 테스트 45개 (내추럴
 python3 tests/ui_test.py              # 390×844 · 1024×768 · 1200×900 화면·동작·넘침·콘솔 오류
 python3 tests/game_flow_test.py       # 빠른 대전 정산·재베팅/2배/올인·10판 결산·파산 안내
 python3 tests/online_mock_test.py     # 온라인 방 2-컨텍스트 (모의 Firestore)
+python3 tests/extra_test.py           # 튜토리얼·사운드·자동 딜·모바일 출목표·이어하기
+python3 tests/live_test.py            # 실서버(Firebase + GitHub Pages) 계정·쿠폰·방·정산
+python3 tests/live_cleanup.py         # 실서버 테스트 계정·방 정리
 ```
 
 `tests/`의 스크립트는 로컬 정적 서버를 직접 띄우므로 별도 서버가 필요 없습니다.
