@@ -133,7 +133,10 @@ def main():
         guest.evaluate("() => window.Online.leaveRoom(false)")
         guest.wait_for_timeout(400)
         check("참가자 방 나가기", guest.evaluate("() => window.Online.O.roomId") is None)
-        host.wait_for_timeout(600)
+        try:
+            host.wait_for_function("() => (window.Online.O.room && window.Online.O.room.seats || []).length === 1", timeout=8000)
+        except Exception:
+            pass
         seats = host.evaluate("() => (window.Online.O.room && window.Online.O.room.seats || []).length")
         check("방장 방 좌석 1명", seats == 1, seats)
 

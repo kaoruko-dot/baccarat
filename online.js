@@ -876,18 +876,32 @@
     App.startRound();                    // AI 베팅 + 화면 + 타이머
     var st = O.engine;
     var deadline = 0;
+    var limit = betLimitForRound();
     if (st.phase === 'betting') {
-      if (App.S.betLimitOn) deadline = Date.now() + BET_LIMIT_MS;
+      if (App.S.betLimitOn) deadline = Date.now() + limit;
       App.setBetDeadline(deadline);
     }
     O.betDeadline = deadline || null;
+    O.betLimit = limit;
     writePublic();
     if (deadline) {
       O.betTimer = setTimeout(function () {
         if (!O.isHost || !O.engine || O.engine.phase !== 'betting') return;
         hostDeal();
-      }, BET_LIMIT_MS + 300);
+      }, limit + 300);
     }
+  }
+
+  /* 베팅 제한시간: 연결이 끊긴 참가자가 있으면 복귀를 60초까지 기다린다 */
+  function betLimitForRound() {
+    var pres = (O.room && O.room.presence) || {};
+    var now = Date.now();
+    var away = (O.room && O.room.seats || []).some(function (rs) {
+      if (!rs || rs.isBot || !rs.uid || rs.uid === O.uid) return false;
+      var seen = Number(pres[rs.uid] || 0);
+      return seen && (now - seen > AWAY_STALE_MS);
+    });
+    return away ? AWAY_LIMIT_MS : BET_LIMIT_MS;
   }
 
   function startNextRound() {
@@ -931,7 +945,7 @@
       bScore: bCards.length >= 2 ? B.handScore(bCards.map(parseCard)) : 0,
       shoeLeft: st.shoe.length,
       bettingDeadline: O.betDeadline || 0,
-      bettingLimit: Math.round(BET_LIMIT_MS / 1000),
+      bettingLimit: Math.round((O.betLimit || BET_LIMIT_MS) / 1000),
       seats: st.seats.map(function (s) {
         return {
           name: s.name, chips: s.chips, bets: Object.assign({}, s.bets), net: s.net || 0,
@@ -966,12 +980,38 @@
       if (k === 'pendingBet') return;
       patch['game.' + k] = g[k];
     });
-    // 좌석 칩만 갱신한다 — 방 멤버 목록(seats)은 입장·나가기가 관리하므로 덮어쓰지 않는다
-    patch.seats = roomSeatsWithChips();
+    // 좌석 명단(seats)은 입장·나가기만 바꾼다. 게임 상태 저장이 덮어쓰면
+    // 방금 나간 사람이 되살아나므로 여기서는 건드리지 않는다 (칩은 game.seats 가 진실).
+    if (!O.seatsSynced) {
+      var seatsPatch = maybeSeatsPatch();
+      if (seatsPatch) { patch.seats = seatsPatch; O.seatsSynced = true; }
+    }
     return commitFields(patch, '게임 상태 저장');
   }
 
-  // 방 멤버 목록은 그대로 두고, 각자의 칩만 엔진 값으로 맞춘다
+  // 방 멤버 목록과 엔진 좌석 구성이 같을 때만, 각자의 칩을 갱신한 좌석 배열을 돌려준다
+  function maybeSeatsPatch() {
+    var roomSeats = (O.room && O.room.seats) || [];
+    var st = O.engine;
+    if (!st || roomSeats.length !== st.seats.length) return null;
+    var order = O.order || [];
+    var same = st.seats.every(function (s, i) {
+      var rs = null;
+      roomSeats.forEach(function (x) { if (x && x.seat === order[i]) rs = x; });
+      return rs && (rs.uid || null) === (s.uid || null);
+    });
+    if (!same) return null;
+    return roomSeats.map(function (rs) {
+      var idx = -1;
+      st.seats.forEach(function (s, i) { if (order[i] === rs.seat) idx = i; });
+      return {
+        seat: rs.seat, uid: rs.uid || null, name: rs.name, isBot: !!rs.isBot,
+        chips: idx >= 0 ? st.seats[idx].chips : (rs.chips || 0), left: false
+      };
+    });
+  }
+
+  // (참고) 방 멤버 목록은 그대로 두고, 각자의 칩만 엔진 값으로 맞춘다
   function roomSeatsWithChips() {
     var roomSeats = (O.room && O.room.seats) || [];
     var st = O.engine;
